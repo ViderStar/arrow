@@ -579,6 +579,25 @@ class ARROW_EXPORT RandomOptions : public FunctionOptions {
   uint64_t seed;
 };
 
+class ARROW_EXPORT SampleIndicesOptions : public FunctionOptions {
+ public:
+  explicit SampleIndicesOptions(
+      int64_t population_size, bool replace = false,
+      RandomOptions::Initializer initializer = RandomOptions::SystemRandom,
+      uint64_t seed = 0);
+  SampleIndicesOptions();
+  static constexpr const char kTypeName[] = "SampleIndicesOptions";
+
+  /// Indices are drawn from the range [0, population_size).
+  int64_t population_size;
+  /// Whether an index can be drawn more than once.
+  bool replace;
+  /// The type of initialization for random number generation - system or provided seed.
+  RandomOptions::Initializer initializer;
+  /// The seed value used to initialize the random number generation.
+  uint64_t seed;
+};
+
 /// Options for map_lookup function
 class ARROW_EXPORT MapLookupOptions : public FunctionOptions {
  public:

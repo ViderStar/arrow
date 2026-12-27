@@ -454,6 +454,15 @@ class Utf8NormalizeOptions(FunctionOptions):
 class RandomOptions(FunctionOptions):
     def __init__(self, *, initializer: Hashable = "system") -> None: ...
 
+class SampleIndicesOptions(FunctionOptions):
+    def __init__(
+        self,
+        population_size: int,
+        *,
+        replace: bool = False,
+        initializer: Hashable = "system",
+    ) -> None: ...
+
 class RankOptions(FunctionOptions):
     def __init__(
         self,

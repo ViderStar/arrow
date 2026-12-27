@@ -65,6 +65,7 @@ from pyarrow._compute import (
     RoundTemporalOptions as RoundTemporalOptions,
     RoundToMultipleOptions as RoundToMultipleOptions,
     RunEndEncodeOptions as RunEndEncodeOptions,
+    SampleIndicesOptions as SampleIndicesOptions,
     ScalarAggregateFunction as ScalarAggregateFunction,
     ScalarAggregateKernel as ScalarAggregateKernel,
     ScalarAggregateOptions as ScalarAggregateOptions,
@@ -1395,6 +1396,14 @@ def random(
     options: RandomOptions | None = None,
     memory_pool: MemoryPool | None = None,
 ) -> DoubleArray: ...
+def sample_indices(
+    n: int,
+    population_size: int,
+    *,
+    replace: bool = False,
+    initializer: Hashable = "system",
+    memory_pool: MemoryPool | None = None,
+) -> UInt64Array: ...
 
 # =============================== Array-wise ("vector") functions =====================
 

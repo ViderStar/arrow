@@ -37,6 +37,7 @@ from pyarrow._compute import (  # noqa
     DayOfWeekOptions,
     DictionaryEncodeOptions,
     RunEndEncodeOptions,
+    SampleIndicesOptions,
     ElementWiseAggregateOptions,
     ExtractRegexOptions,
     ExtractRegexSpanOptions,
@@ -718,6 +719,50 @@ def random(n, *, initializer='system', options=None, memory_pool=None):
     """
     options = RandomOptions(initializer=initializer)
     return call_function("random", [], options, memory_pool, length=n)
+
+
+def sample_indices(n, population_size, *, replace=False, initializer='system',
+                   memory_pool=None):
+    """
+    Draw random indices from the range [0, population_size).
+
+    The indices are uniformly distributed and returned in random order.
+    Pass them to `take` to sample an array or a table. Without replacement,
+    ``n == population_size`` gives a random permutation.
+
+    Parameters
+    ----------
+    n : int
+        Number of indices to draw.
+    population_size : int
+        Indices are drawn from the range [0, population_size).
+    replace : bool, default False
+        Whether an index can be drawn more than once.
+    initializer : int or str
+        How to initialize the underlying random generator.
+        If an integer is given, it is used as a seed.
+        If "system" is given, the random generator is initialized with
+        a system-specific source of (hopefully true) randomness.
+        Other values are invalid.
+    memory_pool : pyarrow.MemoryPool, optional
+        If not passed, will allocate memory from the default memory pool.
+
+    Returns
+    -------
+    pyarrow.UInt64Array
+        The drawn indices.
+
+    Examples
+    --------
+    >>> import pyarrow as pa
+    >>> import pyarrow.compute as pc
+    >>> arr = pa.array(["a", "b", "c", "d"])
+    >>> arr.take(pc.sample_indices(2, len(arr), initializer=1)).to_pylist()
+    ['c', 'd']
+    """
+    options = SampleIndicesOptions(
+        population_size, replace=replace, initializer=initializer)
+    return call_function('sample_indices', [], options, memory_pool, length=n)
 
 
 def field(*name_or_index):

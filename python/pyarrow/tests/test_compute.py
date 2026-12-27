@@ -147,6 +147,7 @@ def test_option_class_equality(request):
         pc.DayOfWeekOptions(count_from_zero=False, week_start=0),
         pc.DictionaryEncodeOptions(),
         pc.RunEndEncodeOptions(),
+        pc.SampleIndicesOptions(10, replace=True, initializer=42),
         pc.ElementWiseAggregateOptions(skip_nulls=True),
         pc.ExtractRegexOptions("pattern"),
         pc.ExtractRegexSpanOptions("pattern"),
@@ -4174,6 +4175,22 @@ def test_random():
                        match=r"initializer should be 'system', an integer, "
                              r"or a hashable object; got \[\]"):
         pc.random(100, initializer=[])
+
+
+def test_sample_indices():
+    result = pc.sample_indices(100, 100, initializer=42)
+    assert result.type == pa.uint64()
+    assert sorted(result.to_pylist()) == list(range(100))
+    assert pc.sample_indices(100, 100, initializer=42).equals(result)
+    options = pc.SampleIndicesOptions(100, initializer=42)
+    assert pc.call_function(
+        "sample_indices", [], options, length=100).equals(result)
+
+    result = pc.sample_indices(10, 3, replace=True)
+    assert set(result.to_pylist()) <= {0, 1, 2}
+
+    with pytest.raises(pa.ArrowInvalid, match="without replacement"):
+        pc.sample_indices(4, 3)
 
 
 @pytest.mark.parametrize(

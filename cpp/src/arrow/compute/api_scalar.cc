@@ -412,6 +412,11 @@ static auto kWeekOptionsType = GetFunctionOptionsType<WeekOptions>(
 static auto kRandomOptionsType = GetFunctionOptionsType<RandomOptions>(
     DataMember("initializer", &RandomOptions::initializer),
     DataMember("seed", &RandomOptions::seed));
+static auto kSampleIndicesOptionsType = GetFunctionOptionsType<SampleIndicesOptions>(
+    DataMember("population_size", &SampleIndicesOptions::population_size),
+    DataMember("replace", &SampleIndicesOptions::replace),
+    DataMember("initializer", &SampleIndicesOptions::initializer),
+    DataMember("seed", &SampleIndicesOptions::seed));
 
 }  // namespace
 }  // namespace internal
@@ -697,6 +702,17 @@ RandomOptions::RandomOptions(Initializer initializer, uint64_t seed)
 RandomOptions::RandomOptions() : RandomOptions(SystemRandom, 0) {}
 constexpr char RandomOptions::kTypeName[];
 
+SampleIndicesOptions::SampleIndicesOptions(int64_t population_size, bool replace,
+                                           RandomOptions::Initializer initializer,
+                                           uint64_t seed)
+    : FunctionOptions(internal::kSampleIndicesOptionsType),
+      population_size(population_size),
+      replace(replace),
+      initializer(initializer),
+      seed(seed) {}
+SampleIndicesOptions::SampleIndicesOptions() : SampleIndicesOptions(0) {}
+constexpr char SampleIndicesOptions::kTypeName[];
+
 namespace internal {
 void RegisterScalarOptions(FunctionRegistry* registry) {
   DCHECK_OK(registry->AddFunctionOptionsType(kArithmeticOptionsType));
@@ -730,6 +746,7 @@ void RegisterScalarOptions(FunctionRegistry* registry) {
   DCHECK_OK(registry->AddFunctionOptionsType(kUtf8NormalizeOptionsType));
   DCHECK_OK(registry->AddFunctionOptionsType(kWeekOptionsType));
   DCHECK_OK(registry->AddFunctionOptionsType(kRandomOptionsType));
+  DCHECK_OK(registry->AddFunctionOptionsType(kSampleIndicesOptionsType));
 }
 }  // namespace internal
 

@@ -2435,25 +2435,35 @@ class Utf8NormalizeOptions(_Utf8NormalizeOptions):
         self._set_options(form)
 
 
+def _random_seed(initializer):
+    """
+    Return None for system randomness, else the seed derived from `initializer`.
+    """
+    if initializer == 'system':
+        return None
+
+    if not isinstance(initializer, int):
+        try:
+            initializer = hash(initializer)
+        except TypeError:
+            raise TypeError(
+                f"initializer should be 'system', an integer, "
+                f"or a hashable object; got {initializer!r}")
+
+    if initializer < 0:
+        initializer += 2**64
+    return initializer
+
+
 cdef class _RandomOptions(FunctionOptions):
     def _set_options(self, initializer):
-        if initializer == 'system':
+        seed = _random_seed(initializer)
+        if seed is None:
             self.wrapped.reset(new CRandomOptions(
                 CRandomOptions.FromSystemRandom()))
-            return
-
-        if not isinstance(initializer, int):
-            try:
-                initializer = hash(initializer)
-            except TypeError:
-                raise TypeError(
-                    f"initializer should be 'system', an integer, "
-                    f"or a hashable object; got {initializer!r}")
-
-        if initializer < 0:
-            initializer += 2**64
-        self.wrapped.reset(new CRandomOptions(
-            CRandomOptions.FromSeed(initializer)))
+        else:
+            self.wrapped.reset(new CRandomOptions(
+                CRandomOptions.FromSeed(seed)))
 
 
 class RandomOptions(_RandomOptions):
@@ -2472,6 +2482,38 @@ class RandomOptions(_RandomOptions):
 
     def __init__(self, *, initializer='system'):
         self._set_options(initializer)
+
+
+cdef class _SampleIndicesOptions(FunctionOptions):
+    def _set_options(self, population_size, replace, initializer):
+        seed = _random_seed(initializer)
+        self.wrapped.reset(new CSampleIndicesOptions(
+            population_size, replace,
+            CRandomOptionsInitializer_SystemRandom if seed is None
+            else CRandomOptionsInitializer_Seed,
+            0 if seed is None else seed))
+
+
+class SampleIndicesOptions(_SampleIndicesOptions):
+    """
+    Options for the `sample_indices` function.
+
+    Parameters
+    ----------
+    population_size : int
+        Indices are drawn from the range [0, population_size).
+    replace : bool, default False
+        Whether an index can be drawn more than once.
+    initializer : int or str
+        How to initialize the underlying random generator.
+        If an integer is given, it is used as a seed.
+        If "system" is given, the random generator is initialized with
+        a system-specific source of (hopefully true) randomness.
+        Other values are invalid.
+    """
+
+    def __init__(self, population_size, *, replace=False, initializer='system'):
+        self._set_options(population_size, replace, initializer)
 
 
 cdef class _RankOptions(FunctionOptions):

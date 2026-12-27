@@ -1726,16 +1726,26 @@ used when an external system expects local timestamps.
 Random number generation
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-This function generates an array of uniformly-distributed double-precision numbers
-in range [0, 1). The options provide the length of the output and the algorithm for
-generating the random numbers, using either a seed or a system-provided, platform-specific
-random generator.
+These functions generate uniformly-distributed values.  The length of the output
+is the length of the input batch.  The options choose the algorithm for
+generating the random numbers, using either a seed or a system-provided,
+platform-specific random generator.  For a given seed, the output is the same on
+all platforms.
 
-+--------------------+------------+---------------+-------------------------+
-| Function name      | Arity      | Output type   | Options class           |
-+====================+============+===============+=========================+
-| random             | Nullary    | Float64       | :struct:`RandomOptions` |
-+--------------------+------------+---------------+-------------------------+
++--------------------+------------+---------------+--------------------------------+-------+
+| Function name      | Arity      | Output type   | Options class                  | Notes |
++====================+============+===============+================================+=======+
+| random             | Nullary    | Float64       | :struct:`RandomOptions`        | \(1)  |
++--------------------+------------+---------------+--------------------------------+-------+
+| sample_indices     | Nullary    | UInt64        | :struct:`SampleIndicesOptions` | \(2)  |
++--------------------+------------+---------------+--------------------------------+-------+
+
+* \(1) Values are in the range [0, 1).
+
+* \(2) A vector function.  Draws indices from the range [0, population_size),
+  in random order, with or without replacement.  Without replacement, drawing
+  population_size indices gives a random permutation.  The result can be passed
+  to ``take``.
 
 
 Array-wise ("vector") functions

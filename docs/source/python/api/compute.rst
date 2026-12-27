@@ -514,6 +514,7 @@ Random Number Generation
    :toctree: ../generated/
 
    random
+   sample_indices
 
 Associative Transforms
 ----------------------
@@ -636,6 +637,7 @@ Compute Options
    RoundTemporalOptions
    RoundToMultipleOptions
    RunEndEncodeOptions
+   SampleIndicesOptions
    ScalarAggregateOptions
    ScatterOptions
    SearchSortedOptions

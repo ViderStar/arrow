@@ -2859,6 +2859,18 @@ cdef extern from "arrow/compute/api.h" namespace "arrow::compute" nogil:
         @staticmethod
         CRandomOptions FromSeed(uint64_t seed)
 
+    cdef enum CRandomOptionsInitializer \
+            "arrow::compute::RandomOptions::Initializer":
+        CRandomOptionsInitializer_SystemRandom \
+            "arrow::compute::RandomOptions::SystemRandom"
+        CRandomOptionsInitializer_Seed "arrow::compute::RandomOptions::Seed"
+
+    cdef cppclass CSampleIndicesOptions \
+            "arrow::compute::SampleIndicesOptions"(CFunctionOptions):
+        CSampleIndicesOptions(int64_t population_size, c_bool replace,
+                              CRandomOptionsInitializer initializer,
+                              uint64_t seed)
+
     cdef enum CRankOptionsTiebreaker \
             "arrow::compute::RankOptions::Tiebreaker":
         CRankOptionsTiebreaker_Min "arrow::compute::RankOptions::Min"
