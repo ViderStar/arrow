@@ -451,6 +451,16 @@ class TDigestOptions(FunctionOptions):
 class Utf8NormalizeOptions(FunctionOptions):
     def __init__(self, form: _Form) -> None: ...
 
+class RandomIntOptions(FunctionOptions):
+    def __init__(
+        self,
+        min: int | Scalar,
+        max: int | Scalar,
+        *,
+        type: DataType | None = None,
+        initializer: Hashable = "system",
+    ) -> None: ...
+
 class RandomOptions(FunctionOptions):
     def __init__(self, *, initializer: Hashable = "system") -> None: ...
 

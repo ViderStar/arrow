@@ -1730,19 +1730,26 @@ These functions generate uniformly-distributed values.  The length of the output
 is the length of the input batch.  The options choose the algorithm for
 generating the random numbers, using either a seed or a system-provided,
 platform-specific random generator.  For a given seed, the output is the same on
-all platforms.
+all platforms.  ``random`` and ``random_int`` are scalar functions: with a fixed
+seed, every batch of a chunked execution (for example a dataset projection) gets
+the same numbers.
 
 +--------------------+------------+---------------+--------------------------------+-------+
 | Function name      | Arity      | Output type   | Options class                  | Notes |
 +====================+============+===============+================================+=======+
 | random             | Nullary    | Float64       | :struct:`RandomOptions`        | \(1)  |
 +--------------------+------------+---------------+--------------------------------+-------+
-| sample_indices     | Nullary    | UInt64        | :struct:`SampleIndicesOptions` | \(2)  |
+| random_int         | Nullary    | Integer       | :struct:`RandomIntOptions`     | \(2)  |
++--------------------+------------+---------------+--------------------------------+-------+
+| sample_indices     | Nullary    | UInt64        | :struct:`SampleIndicesOptions` | \(3)  |
 +--------------------+------------+---------------+--------------------------------+-------+
 
 * \(1) Values are in the range [0, 1).
 
-* \(2) A vector function.  Draws indices from the range [0, population_size),
+* \(2) Values are in the range [min, max], both inclusive.  The type of the
+  bounds is the output type.
+
+* \(3) A vector function.  Draws indices from the range [0, population_size),
   in random order, with or without replacement.  Without replacement, drawing
   population_size indices gives a random permutation.  The result can be passed
   to ``take``.

@@ -57,6 +57,7 @@ from pyarrow._compute import (  # noqa
     PartitionNthOptions,
     PivotWiderOptions,
     QuantileOptions,
+    RandomIntOptions,
     RandomOptions,
     RankOptions,
     RankQuantileOptions,
@@ -719,6 +720,49 @@ def random(n, *, initializer='system', options=None, memory_pool=None):
     """
     options = RandomOptions(initializer=initializer)
     return call_function("random", [], options, memory_pool, length=n)
+
+
+def random_int(n, min, max, *, type=None, initializer='system',
+               memory_pool=None):
+    """
+    Generate integers in the range [min, max].
+
+    Generated values are uniformly-distributed. Both bounds are inclusive.
+
+    Parameters
+    ----------
+    n : int
+        Number of values to generate, must be greater than or equal to 0
+    min : int or pyarrow.Scalar
+        Lower bound, inclusive.
+    max : int or pyarrow.Scalar
+        Upper bound, inclusive.
+    type : pyarrow.DataType, optional
+        Integer type of the output. Defaults to the type of the bounds given as
+        scalars, else int64. A scalar bound of a different type is an error.
+    initializer : int or str
+        How to initialize the underlying random generator.
+        If an integer is given, it is used as a seed.
+        If "system" is given, the random generator is initialized with
+        a system-specific source of (hopefully true) randomness.
+        Other values are invalid.
+    memory_pool : pyarrow.MemoryPool, optional
+        If not passed, will allocate memory from the default memory pool.
+
+    Returns
+    -------
+    pyarrow.Array
+        The generated integers.
+
+    Examples
+    --------
+    >>> import pyarrow as pa
+    >>> import pyarrow.compute as pc
+    >>> pc.random_int(3, 1, 6, type=pa.int8(), initializer=1).to_pylist()
+    [5, 6, 4]
+    """
+    options = RandomIntOptions(min, max, type=type, initializer=initializer)
+    return call_function('random_int', [], options, memory_pool, length=n)
 
 
 def sample_indices(n, population_size, *, replace=False, initializer='system',

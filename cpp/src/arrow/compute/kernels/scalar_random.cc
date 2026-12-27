@@ -16,6 +16,7 @@
 // under the License.
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <numeric>
@@ -28,10 +29,14 @@
 #include "arrow/compute/kernels/common_internal.h"
 #include "arrow/compute/registry.h"
 #include "arrow/compute/registry_internal.h"
+#include "arrow/scalar.h"
 #include "arrow/util/logging_internal.h"
 #include "arrow/util/pcg_random.h"
 
 namespace arrow {
+
+using internal::checked_cast;
+
 namespace compute {
 namespace internal {
 
@@ -93,6 +98,103 @@ const FunctionDoc random_doc{
      "Algorithm and seed can be changed via RandomOptions."),
     {},
     "RandomOptions"};
+
+struct RandomIntState : public KernelState {
+  std::shared_ptr<DataType> type;
+  // The bounds as 64-bit two's complement, so that all types share the arithmetic
+  uint64_t min;
+  uint64_t span;  // max - min
+  RandomOptions::Initializer initializer;
+  uint64_t seed;
+};
+
+Result<uint64_t> IntegerBits(const Scalar& scalar) {
+  if (is_signed_integer(scalar.type->id())) {
+    ARROW_ASSIGN_OR_RAISE(auto wide, scalar.CastTo(int64()));
+    return static_cast<uint64_t>(checked_cast<const Int64Scalar&>(*wide).value);
+  }
+  ARROW_ASSIGN_OR_RAISE(auto wide, scalar.CastTo(uint64()));
+  return checked_cast<const UInt64Scalar&>(*wide).value;
+}
+
+Result<std::unique_ptr<KernelState>> InitRandomInt(KernelContext*,
+                                                   const KernelInitArgs& args) {
+  if (args.options == nullptr) {
+    return Status::Invalid("random_int cannot be called without options");
+  }
+  const auto& options = checked_cast<const RandomIntOptions&>(*args.options);
+  if (!options.min || !options.max || !options.min->is_valid || !options.max->is_valid) {
+    return Status::Invalid("random_int requires non-null min and max");
+  }
+  if (!is_integer(options.min->type->id()) ||
+      !options.min->type->Equals(*options.max->type)) {
+    return Status::TypeError("min and max must have the same integer type, got ",
+                             options.min->type->ToString(), " and ",
+                             options.max->type->ToString());
+  }
+  ARROW_ASSIGN_OR_RAISE(const uint64_t min, IntegerBits(*options.min));
+  ARROW_ASSIGN_OR_RAISE(const uint64_t max, IntegerBits(*options.max));
+  const bool ordered = is_signed_integer(options.min->type->id())
+                           ? static_cast<int64_t>(min) <= static_cast<int64_t>(max)
+                           : min <= max;
+  if (!ordered) {
+    return Status::Invalid("min must not be greater than max, got ",
+                           options.min->ToString(), " and ", options.max->ToString());
+  }
+  auto state = std::make_unique<RandomIntState>();
+  state->type = options.min->type;
+  state->min = min;
+  state->span = max - min;
+  state->initializer = options.initializer;
+  state->seed = options.seed;
+  return state;
+}
+
+Result<TypeHolder> ResolveRandomIntType(KernelContext* ctx,
+                                        const std::vector<TypeHolder>&) {
+  return checked_cast<const RandomIntState&>(*ctx->state()).type;
+}
+
+template <typename CType>
+void FillRandomInt(const RandomIntState& state, int64_t length, ArraySpan* out) {
+  random::pcg64_oneseq gen = MakeGenerator(state.initializer, state.seed);
+  CType* values = out->GetValues<CType>(1);
+  const bool full_range = state.span == std::numeric_limits<uint64_t>::max();
+  for (int64_t i = 0; i < length; ++i) {
+    const uint64_t offset = full_range ? gen() : gen(state.span + 1);
+    values[i] = static_cast<CType>(state.min + offset);
+  }
+}
+
+Status ExecRandomInt(KernelContext* ctx, const ExecSpan& batch, ExecResult* out) {
+  const auto& state = checked_cast<const RandomIntState&>(*ctx->state());
+  ArraySpan* out_span = out->array_span_mutable();
+  // Signed and unsigned values of the same width have the same bits
+  switch (state.type->byte_width()) {
+    case 1:
+      FillRandomInt<uint8_t>(state, batch.length, out_span);
+      break;
+    case 2:
+      FillRandomInt<uint16_t>(state, batch.length, out_span);
+      break;
+    case 4:
+      FillRandomInt<uint32_t>(state, batch.length, out_span);
+      break;
+    default:
+      FillRandomInt<uint64_t>(state, batch.length, out_span);
+      break;
+  }
+  return Status::OK();
+}
+
+const FunctionDoc random_int_doc{
+    "Generate integers in the range [min, max]",
+    ("Generated values are uniformly-distributed integers. Both bounds are\n"
+     "inclusive, and their type is the output type.\n"
+     "Algorithm and seed can be changed via RandomIntOptions."),
+    {},
+    "RandomIntOptions",
+    /*options_required=*/true};
 
 using SampleIndicesState = OptionsWrapper<SampleIndicesOptions>;
 
@@ -191,6 +293,15 @@ void RegisterScalarRandom(FunctionRegistry* registry) {
   kernel.null_handling = NullHandling::OUTPUT_NOT_NULL;
   DCHECK_OK(random_func->AddKernel(kernel));
   DCHECK_OK(registry->AddFunction(std::move(random_func)));
+
+  auto random_int_func = std::make_shared<ScalarFunction>(
+      "random_int", Arity::Nullary(), random_int_doc, /*default_options=*/nullptr,
+      /*is_pure=*/false);
+  ScalarKernel int_kernel{
+      {}, OutputType(ResolveRandomIntType), ExecRandomInt, InitRandomInt};
+  int_kernel.null_handling = NullHandling::OUTPUT_NOT_NULL;
+  DCHECK_OK(random_int_func->AddKernel(std::move(int_kernel)));
+  DCHECK_OK(registry->AddFunction(std::move(random_int_func)));
 }
 
 }  // namespace internal

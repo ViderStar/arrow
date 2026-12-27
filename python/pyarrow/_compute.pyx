@@ -32,6 +32,7 @@ import pyarrow.lib as lib
 from libcpp cimport bool as c_bool
 
 import inspect
+import operator
 try:
     import numpy as np
 except ImportError:
@@ -2482,6 +2483,58 @@ class RandomOptions(_RandomOptions):
 
     def __init__(self, *, initializer='system'):
         self._set_options(initializer)
+
+
+cdef class _RandomIntOptions(FunctionOptions):
+    def _set_options(self, min, max, type, initializer):
+        scalar_types = [bound.type for bound in (min, max)
+                        if isinstance(bound, lib.Scalar)]
+        if type is None:
+            type = scalar_types[0] if scalar_types else lib.int64()
+        else:
+            type = lib.ensure_type(type)
+            for scalar_type in scalar_types:
+                if scalar_type != type:
+                    raise TypeError(
+                        f"Bound of type {scalar_type} does not match type={type}")
+        # operator.index rejects floats, which lib.scalar would truncate
+        if not isinstance(min, lib.Scalar):
+            min = lib.scalar(operator.index(min), type=type)
+        if not isinstance(max, lib.Scalar):
+            max = lib.scalar(operator.index(max), type=type)
+        seed = _random_seed(initializer)
+        self.wrapped.reset(new CRandomIntOptions(
+            pyarrow_unwrap_scalar(min), pyarrow_unwrap_scalar(max),
+            CRandomOptionsInitializer_SystemRandom if seed is None
+            else CRandomOptionsInitializer_Seed,
+            0 if seed is None else seed))
+
+
+class RandomIntOptions(_RandomIntOptions):
+    """
+    Options for the `random_int` function.
+
+    Parameters
+    ----------
+    min : int or pyarrow.Scalar
+        Lower bound, inclusive.
+    max : int or pyarrow.Scalar
+        Upper bound, inclusive.
+    type : pyarrow.DataType, optional
+        Integer type of the output. Defaults to the type of the bounds given as
+        scalars, else int64. A scalar bound of a different type is an error.
+    initializer : int or str
+        How to initialize the underlying random generator.
+        If an integer is given, it is used as a seed.
+        If "system" is given, the random generator is initialized with
+        a system-specific source of (hopefully true) randomness.
+        Other values are invalid.
+        With a seed, every batch of a chunked execution (such as a dataset
+        projection) gets the same numbers.
+    """
+
+    def __init__(self, min, max, *, type=None, initializer='system'):
+        self._set_options(min, max, type, initializer)
 
 
 cdef class _SampleIndicesOptions(FunctionOptions):

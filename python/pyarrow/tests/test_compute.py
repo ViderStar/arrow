@@ -147,6 +147,7 @@ def test_option_class_equality(request):
         pc.DayOfWeekOptions(count_from_zero=False, week_start=0),
         pc.DictionaryEncodeOptions(),
         pc.RunEndEncodeOptions(),
+        pc.RandomIntOptions(1, 6, type=pa.int8(), initializer=42),
         pc.SampleIndicesOptions(10, replace=True, initializer=42),
         pc.ElementWiseAggregateOptions(skip_nulls=True),
         pc.ExtractRegexOptions("pattern"),
@@ -4175,6 +4176,29 @@ def test_random():
                        match=r"initializer should be 'system', an integer, "
                              r"or a hashable object; got \[\]"):
         pc.random(100, initializer=[])
+
+
+def test_random_int():
+    result = pc.random_int(100, -3, 3, initializer=42)
+    assert result.type == pa.int64()
+    assert set(result.to_pylist()) <= set(range(-3, 4))
+    assert pc.random_int(100, -3, 3, initializer=42).equals(result)
+    options = pc.RandomIntOptions(-3, 3, initializer=42)
+    assert pc.call_function("random_int", [], options, length=100).equals(result)
+
+    # A scalar bound determines the type
+    assert pc.random_int(1, pa.scalar(0, pa.int8()), 5).type == pa.int8()
+    with pytest.raises(TypeError, match="does not match type=int32"):
+        pc.random_int(1, pa.scalar(0, pa.int8()), 5, type=pa.int32())
+    with pytest.raises(TypeError, match="cannot be interpreted as an integer"):
+        pc.random_int(1, 0.9, 1.9)
+
+    max_uint64 = 2**64 - 1
+    result = pc.random_int(3, max_uint64, max_uint64, type=pa.uint64())
+    assert result.to_pylist() == [max_uint64] * 3
+
+    with pytest.raises(pa.ArrowInvalid, match="greater than max"):
+        pc.random_int(1, 1, 0)
 
 
 def test_sample_indices():

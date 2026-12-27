@@ -579,6 +579,27 @@ class ARROW_EXPORT RandomOptions : public FunctionOptions {
   uint64_t seed;
 };
 
+/// With a fixed seed, every batch of a chunked execution (see
+/// ExecContext::exec_chunksize, or a dataset projection) gets the same numbers.
+class ARROW_EXPORT RandomIntOptions : public FunctionOptions {
+ public:
+  RandomIntOptions(std::shared_ptr<Scalar> min, std::shared_ptr<Scalar> max,
+                   RandomOptions::Initializer initializer = RandomOptions::SystemRandom,
+                   uint64_t seed = 0);
+  /// The full range of int64
+  RandomIntOptions();
+  static constexpr const char kTypeName[] = "RandomIntOptions";
+
+  /// Lower bound, inclusive. Its integer type is the output type.
+  std::shared_ptr<Scalar> min;
+  /// Upper bound, inclusive. Must have the same type as min.
+  std::shared_ptr<Scalar> max;
+  /// The type of initialization for random number generation - system or provided seed.
+  RandomOptions::Initializer initializer;
+  /// The seed value used to initialize the random number generation.
+  uint64_t seed;
+};
+
 class ARROW_EXPORT SampleIndicesOptions : public FunctionOptions {
  public:
   explicit SampleIndicesOptions(

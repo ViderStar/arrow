@@ -514,6 +514,7 @@ Random Number Generation
    :toctree: ../generated/
 
    random
+   random_int
    sample_indices
 
 Associative Transforms
@@ -627,6 +628,7 @@ Compute Options
    PartitionNthOptions
    PivotWiderOptions
    QuantileOptions
+   RandomIntOptions
    RandomOptions
    RankOptions
    RankQuantileOptions

@@ -55,6 +55,7 @@ from pyarrow._compute import (
     PartitionNthOptions as PartitionNthOptions,
     PivotWiderOptions as PivotWiderOptions,
     QuantileOptions as QuantileOptions,
+    RandomIntOptions as RandomIntOptions,
     RandomOptions as RandomOptions,
     RankOptions as RankOptions,
     RankQuantileOptions as RankQuantileOptions,
@@ -1396,6 +1397,15 @@ def random(
     options: RandomOptions | None = None,
     memory_pool: MemoryPool | None = None,
 ) -> DoubleArray: ...
+def random_int(
+    n: int,
+    min: int | Scalar,
+    max: int | Scalar,
+    *,
+    type: DataType | None = None,
+    initializer: Hashable = "system",
+    memory_pool: MemoryPool | None = None,
+) -> Array: ...
 def sample_indices(
     n: int,
     population_size: int,

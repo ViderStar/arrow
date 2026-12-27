@@ -59,6 +59,10 @@ TEST(FunctionOptions, Equality) {
   options.emplace_back(new TDigestOptions());
   options.emplace_back(
       new TDigestOptions(/*q=*/0.75, /*delta=*/50, /*buffer_size=*/1024));
+  options.emplace_back(new RandomIntOptions());
+  options.emplace_back(new RandomIntOptions(ScalarFromJSON(uint8(), "1"),
+                                            ScalarFromJSON(uint8(), "6"),
+                                            RandomOptions::Seed, /*seed=*/42));
   options.emplace_back(new SampleIndicesOptions());
   options.emplace_back(
       new SampleIndicesOptions(10, /*replace=*/true, RandomOptions::Seed, /*seed=*/42));

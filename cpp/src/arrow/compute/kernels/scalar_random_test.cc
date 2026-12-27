@@ -270,5 +270,109 @@ TEST(TestSampleIndices, Errors) {
                                   CallFunction("sample_indices", ExecBatch({}, 1)));
 }
 
+namespace {
+
+Result<std::shared_ptr<Array>> RandomInt(int64_t length,
+                                         const RandomIntOptions& options) {
+  ExecBatch input({}, length);
+  ARROW_ASSIGN_OR_RAISE(Datum result, CallFunction("random_int", input, &options));
+  auto array = result.make_array();
+  RETURN_NOT_OK(array->ValidateFull());
+  return array;
+}
+
+RandomIntOptions SeededInt(const std::shared_ptr<DataType>& type, const std::string& min,
+                           const std::string& max, uint64_t seed = 42) {
+  return RandomIntOptions(ScalarFromJSON(type, min), ScalarFromJSON(type, max),
+                          RandomOptions::Seed, seed);
+}
+
+}  // namespace
+
+TEST(TestRandomInt, BoundsAreInclusive) {
+  for (const auto& type : IntTypes()) {
+    ARROW_SCOPED_TRACE(type->ToString());
+    const bool is_signed = is_signed_integer(type->id());
+    const std::string min = is_signed ? "-2" : "3";
+    const std::string max = is_signed ? "2" : "7";
+    ASSERT_OK_AND_ASSIGN(auto array, RandomInt(1000, SeededInt(type, min, max)));
+    AssertTypeEqual(*type, *array->type());
+    ASSERT_EQ(array->null_count(), 0);
+    ASSERT_OK_AND_ASSIGN(Datum min_max, CallFunction("min_max", {array}));
+    const auto& bounds = min_max.scalar_as<StructScalar>().value;
+    AssertScalarsEqual(*ScalarFromJSON(type, min), *bounds[0]);
+    AssertScalarsEqual(*ScalarFromJSON(type, max), *bounds[1]);
+
+    ASSERT_OK_AND_ASSIGN(array, RandomInt(3, SeededInt(type, max, max)));
+    AssertArraysEqual(*ArrayFromJSON(type, "[" + max + "," + max + "," + max + "]"),
+                      *array);
+  }
+}
+
+TEST(TestRandomInt, SameOutputOnAllPlatforms) {
+  ASSERT_OK_AND_ASSIGN(auto array, RandomInt(5, SeededInt(int8(), "-3", "3")));
+  AssertArraysEqual(*ArrayFromJSON(int8(), "[1, -1, 0, 2, -3]"), *array);
+
+  // The full ranges of the 64-bit types
+  ASSERT_OK_AND_ASSIGN(array, RandomInt(3, SeededInt(int64(), "-9223372036854775808",
+                                                     "9223372036854775807")));
+  AssertArraysEqual(
+      *ArrayFromJSON(int64(),
+                     "[-6308290835134451622, 4310385405281219909, 3949343890576853120]"),
+      *array);
+  ASSERT_OK_AND_ASSIGN(array,
+                       RandomInt(3, SeededInt(uint64(), "0", "18446744073709551615")));
+  AssertArraysEqual(
+      *ArrayFromJSON(uint64(),
+                     "[2915081201720324186, 13533757442135995717, 13172715927431628928]"),
+      *array);
+}
+
+TEST(TestRandomInt, Uniform) {
+  // A range of 3 * 2^62 values: reducing 64 random bits modulo the range would put
+  // half of the values in the first third.
+  ASSERT_OK_AND_ASSIGN(
+      auto array, RandomInt(30000, SeededInt(uint64(), "0", "13835058055282163711")));
+  const auto& values = checked_cast<const UInt64Array&>(*array);
+  std::vector<int64_t> counts(3);
+  for (int64_t i = 0; i < values.length(); ++i) {
+    ++counts[values.Value(i) >> 62];
+  }
+  // Chi-square goodness of fit with 2 degrees of freedom, p = 0.001
+  double chi_square = 0;
+  for (int64_t count : counts) {
+    chi_square += (count - 10000.0) * (count - 10000.0) / 10000.0;
+  }
+  ASSERT_LT(chi_square, 13.82);
+}
+
+TEST(TestRandomInt, SystemRandom) {
+  RandomIntOptions options;
+  ASSERT_OK_AND_ASSIGN(auto first, RandomInt(100, options));
+  ASSERT_OK_AND_ASSIGN(auto second, RandomInt(100, options));
+  AssertTypeEqual(*int64(), *first->type());
+  ASSERT_FALSE(first->Equals(second));
+}
+
+TEST(TestRandomInt, ZeroLength) {
+  ASSERT_OK_AND_ASSIGN(auto array, RandomInt(0, SeededInt(int32(), "0", "1")));
+  AssertArraysEqual(*ArrayFromJSON(int32(), "[]"), *array);
+}
+
+TEST(TestRandomInt, Errors) {
+  EXPECT_RAISES_WITH_MESSAGE_THAT(Invalid, ::testing::HasSubstr("greater than max"),
+                                  RandomInt(1, SeededInt(int32(), "1", "0")));
+  EXPECT_RAISES_WITH_MESSAGE_THAT(Invalid, ::testing::HasSubstr("non-null"),
+                                  RandomInt(1, SeededInt(int32(), "null", "0")));
+  EXPECT_RAISES_WITH_MESSAGE_THAT(TypeError, ::testing::HasSubstr("same integer type"),
+                                  RandomInt(1, SeededInt(float64(), "0", "1")));
+  EXPECT_RAISES_WITH_MESSAGE_THAT(
+      TypeError, ::testing::HasSubstr("same integer type"),
+      RandomInt(1, RandomIntOptions(ScalarFromJSON(int32(), "0"),
+                                    ScalarFromJSON(int64(), "1"))));
+  EXPECT_RAISES_WITH_MESSAGE_THAT(Invalid, ::testing::HasSubstr("without options"),
+                                  CallFunction("random_int", ExecBatch({}, 1)));
+}
+
 }  // namespace compute
 }  // namespace arrow

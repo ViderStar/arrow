@@ -2865,6 +2865,11 @@ cdef extern from "arrow/compute/api.h" namespace "arrow::compute" nogil:
             "arrow::compute::RandomOptions::SystemRandom"
         CRandomOptionsInitializer_Seed "arrow::compute::RandomOptions::Seed"
 
+    cdef cppclass CRandomIntOptions \
+            "arrow::compute::RandomIntOptions"(CFunctionOptions):
+        CRandomIntOptions(shared_ptr[CScalar] min, shared_ptr[CScalar] max,
+                          CRandomOptionsInitializer initializer, uint64_t seed)
+
     cdef cppclass CSampleIndicesOptions \
             "arrow::compute::SampleIndicesOptions"(CFunctionOptions):
         CSampleIndicesOptions(int64_t population_size, c_bool replace,

@@ -412,6 +412,10 @@ static auto kWeekOptionsType = GetFunctionOptionsType<WeekOptions>(
 static auto kRandomOptionsType = GetFunctionOptionsType<RandomOptions>(
     DataMember("initializer", &RandomOptions::initializer),
     DataMember("seed", &RandomOptions::seed));
+static auto kRandomIntOptionsType = GetFunctionOptionsType<RandomIntOptions>(
+    DataMember("min", &RandomIntOptions::min), DataMember("max", &RandomIntOptions::max),
+    DataMember("initializer", &RandomIntOptions::initializer),
+    DataMember("seed", &RandomIntOptions::seed));
 static auto kSampleIndicesOptionsType = GetFunctionOptionsType<SampleIndicesOptions>(
     DataMember("population_size", &SampleIndicesOptions::population_size),
     DataMember("replace", &SampleIndicesOptions::replace),
@@ -702,6 +706,19 @@ RandomOptions::RandomOptions(Initializer initializer, uint64_t seed)
 RandomOptions::RandomOptions() : RandomOptions(SystemRandom, 0) {}
 constexpr char RandomOptions::kTypeName[];
 
+RandomIntOptions::RandomIntOptions(std::shared_ptr<Scalar> min,
+                                   std::shared_ptr<Scalar> max,
+                                   RandomOptions::Initializer initializer, uint64_t seed)
+    : FunctionOptions(internal::kRandomIntOptionsType),
+      min(std::move(min)),
+      max(std::move(max)),
+      initializer(initializer),
+      seed(seed) {}
+RandomIntOptions::RandomIntOptions()
+    : RandomIntOptions(MakeScalar(std::numeric_limits<int64_t>::min()),
+                       MakeScalar(std::numeric_limits<int64_t>::max())) {}
+constexpr char RandomIntOptions::kTypeName[];
+
 SampleIndicesOptions::SampleIndicesOptions(int64_t population_size, bool replace,
                                            RandomOptions::Initializer initializer,
                                            uint64_t seed)
@@ -746,6 +763,7 @@ void RegisterScalarOptions(FunctionRegistry* registry) {
   DCHECK_OK(registry->AddFunctionOptionsType(kUtf8NormalizeOptionsType));
   DCHECK_OK(registry->AddFunctionOptionsType(kWeekOptionsType));
   DCHECK_OK(registry->AddFunctionOptionsType(kRandomOptionsType));
+  DCHECK_OK(registry->AddFunctionOptionsType(kRandomIntOptionsType));
   DCHECK_OK(registry->AddFunctionOptionsType(kSampleIndicesOptionsType));
 }
 }  // namespace internal
