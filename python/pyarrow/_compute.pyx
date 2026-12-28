@@ -32,6 +32,7 @@ import pyarrow.lib as lib
 from libcpp cimport bool as c_bool
 
 import inspect
+import operator
 try:
     import numpy as np
 except ImportError:
@@ -2439,7 +2440,7 @@ def _random_seed(initializer):
     """
     Return None for system randomness, else the seed derived from `initializer`.
     """
-    if initializer == 'system':
+    if initializer is None or initializer == 'system':
         return None
 
     if not isinstance(initializer, int):
@@ -2488,7 +2489,7 @@ cdef class _SampleIndicesOptions(FunctionOptions):
     def _set_options(self, population_size, replace, initializer):
         seed = _random_seed(initializer)
         self.wrapped.reset(new CSampleIndicesOptions(
-            population_size, replace,
+            operator.index(population_size), replace,
             CRandomOptionsInitializer_SystemRandom if seed is None
             else CRandomOptionsInitializer_Seed,
             0 if seed is None else seed))
@@ -2504,10 +2505,10 @@ class SampleIndicesOptions(_SampleIndicesOptions):
         Indices are drawn from the range [0, population_size).
     replace : bool, default False
         Whether an index can be drawn more than once.
-    initializer : int or str
+    initializer : int, str or None
         How to initialize the underlying random generator.
         If an integer is given, it is used as a seed.
-        If "system" is given, the random generator is initialized with
+        If "system" or None is given, the random generator is initialized with
         a system-specific source of (hopefully true) randomness.
         Other values are invalid.
     """

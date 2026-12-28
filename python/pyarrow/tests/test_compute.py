@@ -4189,8 +4189,14 @@ def test_sample_indices():
     result = pc.sample_indices(10, 3, replace=True)
     assert set(result.to_pylist()) <= {0, 1, 2}
 
+    # None is not a seed
+    assert not pc.sample_indices(100, 100, initializer=None).equals(
+        pc.sample_indices(100, 100, initializer=None))
+
     with pytest.raises(pa.ArrowInvalid, match="without replacement"):
         pc.sample_indices(4, 3)
+    with pytest.raises(TypeError):
+        pc.sample_indices(2, 3.7)
 
 
 @pytest.mark.parametrize(
