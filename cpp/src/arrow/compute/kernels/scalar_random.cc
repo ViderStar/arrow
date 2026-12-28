@@ -199,7 +199,8 @@ const FunctionDoc random_int_doc{
 using SampleIndicesState = OptionsWrapper<SampleIndicesOptions>;
 
 // Below this population / length ratio, sampling without replacement shuffles an
-// array of the whole population, which is faster than a hash map
+// array of the whole population. An array is faster than a hash map at larger ratios
+// too, but there it takes much more memory.
 constexpr uint64_t kDenseSamplingRatio = 8;
 
 // The bounded draws `gen(n)` are unbiased and, unlike the standard library

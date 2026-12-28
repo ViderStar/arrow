@@ -782,10 +782,10 @@ def sample_indices(n, population_size, *, replace=False, initializer='system',
         Indices are drawn from the range [0, population_size).
     replace : bool, default False
         Whether an index can be drawn more than once.
-    initializer : int or str
+    initializer : int, str or None
         How to initialize the underlying random generator.
         If an integer is given, it is used as a seed.
-        If "system" is given, the random generator is initialized with
+        If "system" or None is given, the random generator is initialized with
         a system-specific source of (hopefully true) randomness.
         Other values are invalid.
     memory_pool : pyarrow.MemoryPool, optional

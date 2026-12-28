@@ -178,6 +178,17 @@ TEST(TestSampleIndices, WithoutReplacement) {
     AssertArraysEqual(*permutation->Slice(0, length), *sample);
   }
 
+  // Few samples of this size have collisions, so that one seed is not enough to test
+  // the hash map
+  for (uint64_t seed = 0; seed < 100; ++seed) {
+    ARROW_SCOPED_TRACE(seed);
+    ASSERT_OK_AND_ASSIGN(permutation,
+                         SampleIndices(800, SeededSample(800, /*replace=*/false, seed)));
+    ASSERT_OK_AND_ASSIGN(sample,
+                         SampleIndices(100, SeededSample(800, /*replace=*/false, seed)));
+    AssertArraysEqual(*permutation->Slice(0, 100), *sample);
+  }
+
   // A population much larger than the memory available
   const int64_t huge = std::numeric_limits<int64_t>::max();
   ASSERT_OK_AND_ASSIGN(sample, SampleIndices(100, SeededSample(huge, /*replace=*/false)));
