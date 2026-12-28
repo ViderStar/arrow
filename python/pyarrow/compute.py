@@ -740,10 +740,10 @@ def random_int(n, min, max, *, type=None, initializer='system',
     type : pyarrow.DataType, optional
         Integer type of the output. Defaults to the type of the bounds given as
         scalars, else int64. A scalar bound of a different type is an error.
-    initializer : int or str
+    initializer : int, str or None
         How to initialize the underlying random generator.
         If an integer is given, it is used as a seed.
-        If "system" is given, the random generator is initialized with
+        If "system" or None is given, the random generator is initialized with
         a system-specific source of (hopefully true) randomness.
         Other values are invalid.
     memory_pool : pyarrow.MemoryPool, optional
